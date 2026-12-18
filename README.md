@@ -10,6 +10,7 @@ The analysis measures relative depth along streamlines of a Laplace field betwee
 | Figs. 2–4, Tables 2, S1 and S2 | Voxel spectra, global age-by-depth tests, fitted curves and age contrasts | [spectra.py](src/spectra.py), [interaction.py](src/interaction.py), [curves.R](src/curves.R), [intervals.py](src/intervals.py) |
 | Fig. 4d, Fig. S9 and Table S4 | Candidate peaks, threshold calibration and session agreement | [peaks.py](src/peaks.py), [repeatability.py](src/repeatability.py) |
 | Fig. 5, Tables 2, S3 and S5 | T1w/T2w profiles, partial correlations and age moderation | [profiles.py](src/profiles.py), [associations.py](src/associations.py), [moderation.py](src/moderation.py) |
+| Supplementary Fig. S13 | Haemodynamic filtering of aperiodic inputs, spectral predictions and parameter sensitivity | [hrf.py](src/hrf.py), [s13.py](src/s13.py) |
 
 [analyse.py](src/analyse.py) runs the group analyses. This release starts with quality-controlled HCP images and participant selection. It covers the primary models and selected reported sensitivity analyses. Cohort assembly, individual image review, the separate ComBat-GAM comparison, additional robustness analyses and figure layout are outside its scope.
 
@@ -64,6 +65,33 @@ python src/analyse.py private/peaks.csv results/peaks --peaks
 ```
 
 Pass `--rscript` with the path to the Rscript executable if it is outside the search path. To reproduce the detector cutoffs and the single-scan null detection rates in Table S4 without participant data, run `python src/peaks.py`.
+
+## Supplementary Fig. S13
+
+The simulation passes two independent inputs through a regional haemodynamic response function (HRF) composed of three gamma functions. For frequency `f` in Hz the expected power density is `N + |H(f)|² [A + B exp(−τ|f|)]`. The broadband input A and the low-frequency input B share the same filter. N is an unfiltered background.
+
+For panels a–c, run the following command without participant data. It writes the normalised input spectra, HRFs and power gains using the parameter values reported in the figure.
+
+```sh
+python src/s13.py results/s13-curves
+```
+
+For all panels, use the main manifest in its original order. Rebuild older main profiles with the current [profiles.py](src/profiles.py) and `--anatomy` in a new private directory. The additional `log_mt_low` field stores the regional mean log spectra for the first 11 multitaper bins. These values cannot be recovered by taking the log of mean power.
+
+```sh
+python src/s13.py results/s13 --manifest private/main.csv
+```
+
+Within each of nine cohort and age groups, the script pairs participants by age and splits each pair between fitting and evaluation. For each target group it selects the HRF shape and τ using the other eight fitting groups. It then estimates regional weights from the target fitting group, excluding 45–75 mHz and two neighbouring bins on either side. The evaluation data are used for comparison only.
+
+| Panels | Local output |
+| --- | --- |
+| a–c | `inputs.csv`, `hrfs.csv`, `gain.csv` |
+| d | `spectra.csv` contains centred log spectra and log residuals averaged equally across the nine groups. |
+| e | `sensitivity.csv` gives the mean and range of changes across groups after varying one parameter in inner white matter. |
+| f | `contrasts.csv` gives inner minus outer differences in power (%²), median frequency (mHz) and mean log residual. Middle excess is the middle median frequency minus the higher of the two endpoint values. |
+
+These exploratory comparisons use unadjusted groups. The perturbations illustrate model sensitivity and do not estimate physiological changes with age. Keep all derived outputs in approved storage.
 
 ## Reading the outputs
 
