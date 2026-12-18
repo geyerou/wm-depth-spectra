@@ -112,8 +112,11 @@ def main_profiles(m, rows, ptr, flat, mult, D, values, means, paths, seg, psd):
     wm90 = keep & (m["wm"][rows] >= 0.9)
     restricted = average(weights[wm90, 2:].T, np.column_stack([native_cov, values.mean(0)])[wm90])
     assert np.isfinite(cov).all() and np.isfinite(y).all() and np.isfinite(restricted).all()
+    regional = measured_spectra(weights[keep, 2:], psd[keep])
     return {
-        "spectra": measured_spectra(weights[keep, 2:], psd[keep]),
+        "spectra": regional[:, :169],
+        # S13 needs mean log power below the 33.3 mHz background fit as well.
+        "log_mt_low": regional[:3, 169:],
         "y": y,
         "bin01": extended[:, 0],
         "flag10": flags,
@@ -176,9 +179,8 @@ def extract(args):
         means.append(v.mean(1, dtype=float))
         metrics, p, welch = compute(v, args.tr)
         if args.anatomy:
-            mean_psd += (
-                np.column_stack([p, welch, np.log(np.maximum(p[:, 11:], 1e-25))]).astype(float) / 4
-            )
+            log_p = np.log(np.maximum(p, 1e-25))
+            mean_psd += np.column_stack([p, welch, log_p[:, 11:], log_p[:, :11]]).astype(float) / 4
         values.append(metrics.astype("f4").astype(float))
         if args.peaks:
             psds.append(p)
